@@ -125,31 +125,24 @@ async function play(){
 }
 function act(t){h.push({role:'user',content:t});save();render();play()}
 $('importSave').onclick=()=>{
-  const file=$('saveFile').files?.[0];
-  if(!file){$('importStatus').textContent='Choisissez d’abord votre fichier de sauvegarde .md.';return}
-  const reader=new FileReader();
-  reader.onload=()=>{
-    try{
-      const raw=String(reader.result||'').replace(/\r/g,'').trim();
-      if(raw.length<100)throw new Error('Le fichier semble vide ou trop court.');
-      const clean=raw.replace(/^#\s*Mon jeu de rôle solo\s*/i,'').trim();
-      const first=clean.slice(0,3200);
-      const tail=clean.slice(-14500);
-      const context="REPRISE D’UNE ANCIENNE PARTIE — CONTEXTE À RESPECTER.\n"+
-        "Le texte ci-dessous est l’historique importé du joueur. Il peut contenir des choix et des scènes précédentes. Ne recommence pas l’aventure et ne contredis pas les événements déjà établis.\n\n"+
-        "DÉBUT DE L’HISTORIQUE :\n"+first+
-        "\n\nPASSAGE LE PLUS RÉCENT DE L’HISTORIQUE (la partie reprend à la fin de ce passage) :\n"+tail+
-        "\n\nReprends exactement à la dernière scène et réponds au dernier choix du joueur. Garde les personnages, les blessures, les objets, les relations et les conséquences déjà établis.";
-      const lastLine=clean.split('\n').map(x=>x.trim()).filter(Boolean).slice(-1)[0]||'';
-      const lastChoice=/^[1-3]$/.test(lastLine)?lastLine:null;
-      h=[{role:'assistant',content:context}];
-      if(lastChoice)h.push({role:'user',content:lastChoice});
-      save();render();
-      $('st').textContent=lastChoice?'Sauvegarde importée. Appuyez sur « Réessayer » pour obtenir la suite.':'Sauvegarde importée. Écrivez votre prochaine action pour continuer.';
-    }catch(e){$('importStatus').textContent='Import impossible : '+e.message}
-  };
-  reader.onerror=()=>{$('importStatus').textContent='Impossible de lire ce fichier.'};
-  reader.readAsText(file,'UTF-8');
+ const file=$('saveFile').files?.[0];
+ if(!file){$('importStatus').textContent='Choisissez un fichier.';return}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const raw=String(reader.result||'').replace(/\r/g,'').trim();
+  if(raw.length<100){$('importStatus').textContent='Fichier invalide.';return}
+  const clean=raw.replace(/^#\s*Mon jeu de rôle solo\s*/i,'').trim();
+  $('oldHistoryText').textContent=clean;
+  $('oldHistory').hidden=false;
+  const context="Reprise de cette ancienne partie :\n"+clean+
+  "\nReprends à la dernière scène sans contredire l'histoire.";
+  h=[{role:'assistant',content:context}];
+  save();render();
+  $('oldHistory').hidden=false;
+  $('oldHistoryText').textContent=clean;
+  $('st').textContent='Sauvegarde importée et historique disponible.';
+ };
+ reader.readAsText(file,'UTF-8');
 };
 $('new').onclick=()=>act("Ambiance : "+$('genre').value+". Crée une partie originale : présente l’univers, mon personnage (nom, métier, points forts, faiblesse, objet), deux personnages importants, puis la scène d’ouverture. Pour ce premier tour, tu peux aller jusqu’à 350 mots."+[...document.querySelectorAll('.perso')].filter(f=>f.value.trim()).map(f=>'\nÀ respecter. '+f.dataset.l+' : '+f.value.trim()).join(''));
 $('send').onclick=()=>{const t=$('act').value.trim();if(!t)return;$('act').value='';act(t)};

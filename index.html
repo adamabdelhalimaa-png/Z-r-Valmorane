@@ -70,6 +70,10 @@ textarea,select{width:100%;box-sizing:border-box}
 </section>
 <section id="game" hidden>
 <div id="log"></div>
+<details id="oldHistory" class="c" hidden>
+<summary>📖 Voir mon ancienne aventure</summary>
+<pre id="oldHistoryText" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+</details>
 <textarea id="act" rows="3" placeholder="Que faites-vous ?" aria-label="Votre action"></textarea>
 <div class="r"><button id="send">Agir</button><button id="dice">Lancer un d20</button><button id="retry" hidden>Réessayer</button><button id="reset">Nouvelle partie</button></div>
 </section>

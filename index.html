@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mon jeu de rôle solo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1565c0">
+<meta name="claude:search" content="Un jeu de rôle solo en français. Une IA invente l’univers et les personnages, puis mène la partie comme un maître du jeu. On choisit une ambiance et on écrit ses actions.">
+
+<style>
+:root{--bg:#e6f6f4;--card:#ffffff;--ink:#12333f;--mut:#4d7078;--acc:#0b6e86;--line:#b9e0dc;--me:#dcf5e6;--g1:#1565c0;--g2:#0f7a55;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1f29;--card:#122e3a;--ink:#e3f4f2;--mut:#93b9bc;--acc:#6fd6c4;--line:#24505a;--me:#14402f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1f29;--card:#122e3a;--ink:#e3f4f2;--mut:#93b9bc;--acc:#6fd6c4;--line:#24505a;--me:#14402f;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 ui-rounded,system-ui,sans-serif}
+main{max-width:40rem;margin:auto;padding:1.2rem}
+h1{color:#fff;background:linear-gradient(120deg,var(--g1),var(--g2));font-size:1.6rem;text-align:center;border-radius:32px;padding:1.2rem}
+.c{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:1rem 1.3rem;box-shadow:0 4px 14px rgba(11,110,134,.12);margin:.8rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{background:var(--me);margin-left:2rem}
+button,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:.6rem 1.1rem}
+button{cursor:pointer;color:#fff;border:0;font-weight:700;background:linear-gradient(120deg,var(--g1),var(--g2))}
+button:disabled{opacity:.5}
+textarea,select{width:100%;box-sizing:border-box}
+.r{display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0}
+#st{color:var(--mut)}
+#localcfg{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1rem;margin:.8rem 0}
+#localcfg summary{font-weight:700;cursor:pointer}
+#localcfg label{display:block;font-weight:700;margin:.65rem 0 .2rem}
+#localcfg input{width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:.65rem}
+#apiStatus{color:var(--mut);font-size:.92rem;white-space:pre-wrap}
+.hint{font-size:.9rem;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>Mon jeu de rôle solo</h1>
+<section id="localcfg">
+<details open>
+<summary>Connexion au maître du jeu IA local</summary>
+<p class="hint">Cette version se connecte à un moteur IA installé sur le téléphone. Elle ne contacte plus Claude ni un service cloud.</p>
+<label for="api">Adresse de l’API locale</label>
+<input id="api" type="url" inputmode="url" placeholder="Ex. http://127.0.0.1:PORT/v1" autocomplete="off">
+<label for="model">Identifiant du modèle (facultatif)</label>
+<input id="model" type="text" placeholder="Détecté automatiquement si vide" autocomplete="off">
+<label for="apiKey">Clé API (si le serveur en demande une)</label>
+<input id="apiKey" type="password" placeholder="Facultatif" autocomplete="off">
+<div class="r"><button id="testApi" type="button">Tester la connexion</button></div>
+<p id="apiStatus" role="status">Configurez l’adresse affichée par le serveur local, puis testez la connexion.</p>
+<p class="hint">Le serveur IA doit être démarré et le modèle chargé. Gardez cette page et le serveur sur le même téléphone.</p>
+</details>
+</section>
+<section id="start">
+<p>Choisissez une ambiance, ou laissez le hasard décider. Le monde et les personnages seront inventés pour vous.</p>
+<select id="genre" aria-label="Ambiance">
+<option>Surprise totale</option><option>Fantasy médiévale</option><option>Science-fiction</option><option>Enquête mystérieuse</option><option>Horreur gothique</option><option>Post-apocalyptique</option><option>Aventure de pirates</option>
+</select>
+<p>Personnalisation (facultative) : un champ vide sera inventé pour vous.</p>
+<p><textarea class="perso" data-l="Nom de mon personnage" rows="1" placeholder="Nom de mon personnage" aria-label="Nom de mon personnage"></textarea>
+<textarea class="perso" data-l="Mon personnage" rows="2" placeholder="Mon personnage : métier, caractère, apparence…" aria-label="Mon personnage"></textarea>
+<textarea class="perso" data-l="Histoire passée de mon personnage" rows="5" placeholder="Son histoire passée : enfance, famille, épreuves, secrets…" aria-label="Histoire passée de mon personnage"></textarea>
+<textarea class="perso" data-l="L’univers" rows="2" placeholder="L’univers : lieux, époque, magie…" aria-label="L’univers"></textarea>
+<textarea class="perso" data-l="Personnages secondaires" rows="2" placeholder="Personnages que je veux rencontrer" aria-label="Personnages secondaires"></textarea>
+<textarea class="perso" data-l="Souhaits et limites pour l’histoire" rows="2" placeholder="Ce que je veux ou ne veux pas dans l’histoire" aria-label="Souhaits et limites"></textarea></p>
+<div class="r"><button id="new">Créer mon univers</button></div>
+</section>
+<section id="game" hidden>
+<div id="log"></div>
+<textarea id="act" rows="3" placeholder="Que faites-vous ?" aria-label="Votre action"></textarea>
+<div class="r"><button id="send">Agir</button><button id="dice">Lancer un d20</button><button id="retry" hidden>Réessayer</button><button id="reset">Nouvelle partie</button></div>
+</section>
+<p id="st" role="status"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY='jdr-solo';
+let h=[],busy=false,connected=false,modelId='',armed=false;
+const CFG='jdr-solo-local-config';
+try{const c=JSON.parse(localStorage.getItem(CFG)||'{}');$('api').value=c.api||'';$('model').value=c.model||'';$('apiKey').value=c.key||''}catch(e){}
+try{h=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const RULES="Tu es le maître d’un jeu de rôle solo, en français, avec un seul joueur. Tu inventes tout : univers, personnage du joueur, personnages secondaires, intrigue. Ne demande jamais au joueur d’imaginer le décor. Vouvoie le joueur. Texte simple, sans Markdown. À chaque tour : au plus 200 mots, des conséquences réelles à ses actions, puis 3 pistes numérotées (il reste libre d’en choisir une autre). Ne décide jamais à sa place. Un d20 bas signifie un échec, un d20 élevé une réussite. Respecte le passé que le joueur a écrit pour son personnage. Le personnage porte des pouvoirs endormis que le joueur ignore : ne les annonce jamais à l’avance, même au premier tour, où tu ne lui attribues aucun pouvoir. Laisse seulement des indices. Régulièrement, place-le face à des épreuves (dilemmes moraux, dangers, tentations) sans réponse évidente. Ses choix, pas seulement les dés, déterminent peu à peu sa voie et les pouvoirs qui s’éveillent, progressivement et avec un prix. Termine CHAQUE réponse par une ligne de suivi entre doubles crochets, cachée au joueur : [[épreuves passées, choix faits, tendances de la voie, pouvoirs éveillés, faits importants]]. Reprends et complète la précédente, en 80 mots au plus.";
+function save(){try{localStorage.setItem(KEY,JSON.stringify(h))}catch(e){}}
+function card(t,me){const d=document.createElement('div');d.className='c'+(me?' me':'');d.textContent=me?t:t.split('[[')[0].trim();$('log').appendChild(d);return d}
+function render(){$('log').textContent='';h.forEach((m,i)=>{if(i)card(m.content,m.role==='user')});$('start').hidden=h.length>0;$('game').hidden=!h.length;sync()}
+function sync(){const wait=h.length&&h[h.length-1].role==='user';['new','send','dice','reset','testApi'].forEach(i=>$(i).disabled=busy);$('send').disabled=$('dice').disabled=busy||wait||!connected;$('new').disabled=busy||!connected;$('retry').hidden=!wait||busy||!connected}
+function cfg(){return {api:$('api').value.trim().replace(/\/$/,''),model:$('model').value.trim(),key:$('apiKey').value.trim()}}
+function saveCfg(){const c=cfg();try{localStorage.setItem(CFG,JSON.stringify(c))}catch(e){}return c}
+function headers(c){const x={'Content-Type':'application/json'};if(c.key)x.Authorization='Bearer '+c.key;return x}
+async function testApi(){
+  const c=saveCfg();connected=false;modelId='';sync();$('apiStatus').textContent='Test de connexion…';
+  if(!c.api){$('apiStatus').textContent='Saisissez d’abord l’adresse locale complète, terminée par /v1.';return}
+  try{
+    const r=await fetch(c.api+'/models',{headers:c.key?{Authorization:'Bearer '+c.key}:{}});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const data=await r.json();const models=data.data||data.models||[];
+    if(!models.length)throw new Error('Le serveur répond, mais aucun modèle chargé n’a été trouvé.');
+    modelId=c.model||models[0].id||models[0].name||'';
+    if(!modelId)throw new Error('Impossible de détecter l’identifiant du modèle.');
+    $('model').value=modelId;saveCfg();connected=true;
+    $('apiStatus').textContent='Connexion réussie. Modèle détecté : '+modelId+'.';
+  }catch(e){$('apiStatus').textContent='Connexion impossible : '+e.message+'. Vérifiez que le serveur est démarré, que le modèle est chargé et que son accès navigateur/CORS est autorisé.'}
+  sync();
+}
+async function play(){
+  busy=true;sync();$('st').textContent='Le maître du jeu réfléchit…';
+  const out=card('…');
+  const recent=h.length>16?[h[0],h[1],...h.slice(-13)]:h;
+  const msgs=[{role:'system',content:RULES},...recent];
+  const c=cfg();
+  try{
+    const r=await fetch(c.api+'/chat/completions',{method:'POST',headers:headers(c),body:JSON.stringify({model:modelId||c.model||'local-model',messages:msgs,temperature:0.85,max_tokens:700,stream:false})});
+    if(!r.ok){let detail='';try{detail=(await r.json()).error?.message||''}catch(e){}throw new Error('HTTP '+r.status+(detail?' — '+detail:''))}
+    const data=await r.json();const answer=data.choices?.[0]?.message?.content;
+    if(typeof answer!=='string'||!answer.trim())throw new Error('Le modèle a renvoyé une réponse vide.');
+    h.push({role:'assistant',content:answer});save();$('st').textContent='';
+  }catch(e){out.remove();$('st').textContent='La génération a échoué : '+e.message+'. Vérifiez que le moteur local tourne toujours, puis testez la connexion.'}
+  busy=false;render();
+}
+function act(t){h.push({role:'user',content:t});save();render();play()}
+$('new').onclick=()=>act("Ambiance : "+$('genre').value+". Crée une partie originale : présente l’univers, mon personnage (nom, métier, points forts, faiblesse, objet), deux personnages importants, puis la scène d’ouverture. Pour ce premier tour, tu peux aller jusqu’à 350 mots."+[...document.querySelectorAll('.perso')].filter(f=>f.value.trim()).map(f=>'\nÀ respecter. '+f.dataset.l+' : '+f.value.trim()).join(''));
+$('send').onclick=()=>{const t=$('act').value.trim();if(!t)return;$('act').value='';act(t)};
+$('dice').onclick=()=>{const n=1+Math.floor(Math.random()*20),t=$('act').value.trim();$('act').value='';act((t||'Je tente ma chance.')+' (d20 : '+n+')')};
+$('retry').onclick=play;
+$('testApi').onclick=testApi;
+['api','model','apiKey'].forEach(id=>$(id).addEventListener('change',()=>{saveCfg();connected=false;sync();$('apiStatus').textContent='Réglages modifiés. Testez à nouveau la connexion.'}));
+$('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='Confirmer l’effacement';setTimeout(()=>{armed=false;$('reset').textContent='Nouvelle partie'},4000);return}armed=false;$('reset').textContent='Nouvelle partie';h=[];save();$('st').textContent='';render()};
+render();
+if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Cache hors ligne indisponible', err))); }
+$('st').textContent='Configurez votre moteur IA local, puis appuyez sur « Tester la connexion ».';sync();
+</script>
+</body>
+</html>

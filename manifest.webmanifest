@@ -1,0 +1,10 @@
+{
+  "name": "Mon jeu de rôle solo",
+  "short_name": "JDR solo",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e6f6f4",
+  "theme_color": "#1565c0"
+}

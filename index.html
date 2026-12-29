@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mon jeu de rôle solo</title>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1565c0">
 <meta name="claude:search" content="Un jeu de rôle solo en français. Une IA invente l’univers et les personnages, puis mène la partie comme un maître du jeu. On choisit une ambiance et on écrit ses actions.">
 
 <style>
@@ -50,6 +48,13 @@ textarea,select{width:100%;box-sizing:border-box}
 </details>
 </section>
 <section id="start">
+<div id="resumeBox" class="c">
+<strong>Reprendre une ancienne sauvegarde</strong>
+<p class="hint">Sélectionnez le fichier .md de votre ancienne partie pour la reprendre avec l’IA locale. Votre sauvegarde d’origine ne sera pas modifiée.</p>
+<input id="saveFile" type="file" accept=".md,.txt,text/markdown,text/plain">
+<div class="r"><button id="importSave" type="button">Importer ma sauvegarde</button></div>
+<p id="importStatus" class="hint" role="status"></p>
+</div>
 <p>Choisissez une ambiance, ou laissez le hasard décider. Le monde et les personnages seront inventés pour vous.</p>
 <select id="genre" aria-label="Ambiance">
 <option>Surprise totale</option><option>Fantasy médiévale</option><option>Science-fiction</option><option>Enquête mystérieuse</option><option>Horreur gothique</option><option>Post-apocalyptique</option><option>Aventure de pirates</option>
@@ -115,6 +120,33 @@ async function play(){
   busy=false;render();
 }
 function act(t){h.push({role:'user',content:t});save();render();play()}
+$('importSave').onclick=()=>{
+  const file=$('saveFile').files?.[0];
+  if(!file){$('importStatus').textContent='Choisissez d’abord votre fichier de sauvegarde .md.';return}
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const raw=String(reader.result||'').replace(/\r/g,'').trim();
+      if(raw.length<100)throw new Error('Le fichier semble vide ou trop court.');
+      const clean=raw.replace(/^#\s*Mon jeu de rôle solo\s*/i,'').trim();
+      const first=clean.slice(0,3200);
+      const tail=clean.slice(-14500);
+      const context="REPRISE D’UNE ANCIENNE PARTIE — CONTEXTE À RESPECTER.\n"+
+        "Le texte ci-dessous est l’historique importé du joueur. Il peut contenir des choix et des scènes précédentes. Ne recommence pas l’aventure et ne contredis pas les événements déjà établis.\n\n"+
+        "DÉBUT DE L’HISTORIQUE :\n"+first+
+        "\n\nPASSAGE LE PLUS RÉCENT DE L’HISTORIQUE (la partie reprend à la fin de ce passage) :\n"+tail+
+        "\n\nReprends exactement à la dernière scène et réponds au dernier choix du joueur. Garde les personnages, les blessures, les objets, les relations et les conséquences déjà établis.";
+      const lastLine=clean.split('\n').map(x=>x.trim()).filter(Boolean).slice(-1)[0]||'';
+      const lastChoice=/^[1-3]$/.test(lastLine)?lastLine:null;
+      h=[{role:'assistant',content:context}];
+      if(lastChoice)h.push({role:'user',content:lastChoice});
+      save();render();
+      $('st').textContent=lastChoice?'Sauvegarde importée. Appuyez sur « Réessayer » pour obtenir la suite.':'Sauvegarde importée. Écrivez votre prochaine action pour continuer.';
+    }catch(e){$('importStatus').textContent='Import impossible : '+e.message}
+  };
+  reader.onerror=()=>{$('importStatus').textContent='Impossible de lire ce fichier.'};
+  reader.readAsText(file,'UTF-8');
+};
 $('new').onclick=()=>act("Ambiance : "+$('genre').value+". Crée une partie originale : présente l’univers, mon personnage (nom, métier, points forts, faiblesse, objet), deux personnages importants, puis la scène d’ouverture. Pour ce premier tour, tu peux aller jusqu’à 350 mots."+[...document.querySelectorAll('.perso')].filter(f=>f.value.trim()).map(f=>'\nÀ respecter. '+f.dataset.l+' : '+f.value.trim()).join(''));
 $('send').onclick=()=>{const t=$('act').value.trim();if(!t)return;$('act').value='';act(t)};
 $('dice').onclick=()=>{const n=1+Math.floor(Math.random()*20),t=$('act').value.trim();$('act').value='';act((t||'Je tente ma chance.')+' (d20 : '+n+')')};
@@ -123,7 +155,6 @@ $('testApi').onclick=testApi;
 ['api','model','apiKey'].forEach(id=>$(id).addEventListener('change',()=>{saveCfg();connected=false;sync();$('apiStatus').textContent='Réglages modifiés. Testez à nouveau la connexion.'}));
 $('reset').onclick=()=>{if(!armed){armed=true;$('reset').textContent='Confirmer l’effacement';setTimeout(()=>{armed=false;$('reset').textContent='Nouvelle partie'},4000);return}armed=false;$('reset').textContent='Nouvelle partie';h=[];save();$('st').textContent='';render()};
 render();
-if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Cache hors ligne indisponible', err))); }
 $('st').textContent='Configurez votre moteur IA local, puis appuyez sur « Tester la connexion ».';sync();
 </script>
 </body>
